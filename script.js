@@ -44,6 +44,9 @@ let allFetchedDrinks = [];
 let currentDisplayedDrink = null;
 let cachedFullDatabase = null;
 
+// Zwischenspeicher (Cache) für bereits übersetzte Begriffe & Sätze
+const translationCache = {};
+
 
 // =========================================================
 // E8 KOMPONENTE 1: TOOLTIP PER JAVASCRIPT STEUERN (MOBILE & KLICK)
@@ -195,19 +198,28 @@ function setLanguage(lang) {
 btnLangDE.addEventListener('click', () => setLanguage('de'));
 btnLangEN.addEventListener('click', () => setLanguage('en'));
 
-// Übersetzt Texte zwischen DE und EN
+// Übersetzt Texte zwischen DE und EN (inkl. lokalem Cache für 0 ms Wartezeit bei Wiederholung)
 async function translateText(text, langPair) {
   if (!text || text.trim() === '') return '';
+
+  const cacheKey = `${langPair}:${text.trim()}`;
+  if (translationCache[cacheKey]) {
+    return translationCache[cacheKey];
+  }
+
   try {
     const res = await fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(text)}&langpair=${langPair}`);
     const data = await res.json();
-    return data.responseData.translatedText || text;
+    const translated = data.responseData.translatedText || text;
+    translationCache[cacheKey] = translated;
+    return translated;
   } catch (e) {
     return text;
   }
 }
 
 // Rechnet englische Einheiten (oz, tsp, tbsp, cup, shot, cl, pint, etc.) in metrische Einheiten (ml, TL, EL) um
+// UND übersetzt typische Barkeeper-Mengen direkt lokal (spart einen kompletten API-Aufruf!)
 function convertToMetric(amountStr) {
   if (!amountStr) return '';
 
@@ -225,7 +237,7 @@ function convertToMetric(amountStr) {
     return total;
   };
 
-  return amountStr.replace(
+  let result = amountStr.replace(
     /(\d+\s+\d+\/\d+|\d+\/\d+|\d+(?:[.,]\d+)?)\s*(fl\.?\s*oz|oz|ounces?|tsp|teaspoons?|tbsp|tablespoons?|cups?|shots?|pints?|quarts?|cl)\b/gi,
     (match, numStr, unit) => {
       const val = parseNumber(numStr);
@@ -259,6 +271,23 @@ function convertToMetric(amountStr) {
       return match;
     }
   );
+
+  // Häufige englische Mengenangaben direkt lokal ins Deutsche übersetzen
+  result = result
+    .replace(/\bdashes\b/gi, 'Spritzer')
+    .replace(/\bdash\b/gi, 'Spritzer')
+    .replace(/\bsplashes\b/gi, 'Schuss')
+    .replace(/\bsplash\b/gi, 'Schuss')
+    .replace(/\bpinches\b/gi, 'Prisen')
+    .replace(/\bpinch\b/gi, 'Prise')
+    .replace(/\bdrops\b/gi, 'Tropfen')
+    .replace(/\bdrop\b/gi, 'Tropfen')
+    .replace(/\bjuice of\b/gi, 'Saft von')
+    .replace(/\btop with\b/gi, 'auffüllen mit')
+    .replace(/\bparts\b/gi, 'Teile')
+    .replace(/\bpart\b/gi, 'Teil');
+
+  return result;
 }
 
 
@@ -340,10 +369,61 @@ function resetValidation() {
 
 
 // =========================================================
-// 4. HILFSFUNKTION: KOMPLETTE DATENBANK LADEN (FÜR ZUTATEN)
+// 4. HILFSFUNKTIONEN: SCHNELLES ZUTATEN-WÖRTERBUCH & DATENBANK
 // =========================================================
+const ingredientDictionary = {
+  'zitrone': 'lemon',
+  'zitronensaft': 'lemon juice',
+  'limette': 'lime',
+  'limettensaft': 'lime juice',
+  'erdbeere': 'strawberry',
+  'erdbeeren': 'strawberries',
+  'minze': 'mint',
+  'pfefferminze': 'mint',
+  'orangensaft': 'orange juice',
+  'orange': 'orange',
+  'apfelsaft': 'apple juice',
+  'apfel': 'apple',
+  'ananas': 'pineapple',
+  'ananassaft': 'pineapple juice',
+  'sahne': 'cream',
+  'schlagrahm': 'heavy cream',
+  'rahm': 'cream',
+  'milch': 'milk',
+  'kokosmilch': 'coconut milk',
+  'kokos': 'coconut',
+  'zucker': 'sugar',
+  'zuckersirup': 'sugar syrup',
+  'honig': 'honey',
+  'eis': 'ice',
+  'wasser': 'water',
+  'mineralwasser': 'soda water',
+  'kaffee': 'coffee',
+  'ei': 'egg',
+  'eiweiss': 'egg white',
+  'zimt': 'cinnamon',
+  'ingwer': 'ginger',
+  'pfirsich': 'peach',
+  'kirsche': 'cherry',
+  'banane': 'banana',
+  'himbeere': 'raspberry',
+  'himbeeren': 'raspberries',
+  'blaubeere': 'blueberry',
+  'heidelbeere': 'blueberry',
+  'wassermelone': 'watermelon',
+  'gurke': 'cucumber',
+  'basilikum': 'basil'
+};
+
 async function getAllCocktailsFromAPI() {
   if (cachedFullDatabase) return cachedFullDatabase;
+
+  // Prüfen, ob die Datenbank schon im Browser-Speicher (sessionStorage) liegt
+  const savedDB = sessionStorage.getItem('cocktailFullDB');
+  if (savedDB) {
+    cachedFullDatabase = JSON.parse(savedDB);
+    return cachedFullDatabase;
+  }
 
   const chars = 'abcdefghijklmnopqrstuvwxyz123456789'.split('');
   const requests = chars.map(char =>
@@ -362,6 +442,11 @@ async function getAllCocktailsFromAPI() {
   });
 
   cachedFullDatabase = allDrinks;
+  try {
+    sessionStorage.setItem('cocktailFullDB', JSON.stringify(allDrinks));
+  } catch (e) {
+    // Ignorieren, falls Speicher voll ist
+  }
   return allDrinks;
 }
 
@@ -423,30 +508,49 @@ btnStep1.addEventListener('click', async () => {
         drinks = data.drinks;
       }
     } else {
-      feedbackText.textContent = currentLang === 'de' ? '⏳ Durchsuche alle Rezepte...' : '⏳ Searching all recipes...';
-      feedbackText.className = '';
-
-      const allDrinks = await getAllCocktailsFromAPI();
       const searchLower = query.toLowerCase();
+      let searchEnglishLower = ingredientDictionary[searchLower] || searchLower;
 
-      let searchEnglishLower = searchLower;
-      if (currentLang === 'de') {
+      // Nur falls das deutsche Wort NICHT im lokalen Wörterbuch steht, Übersetzungs-API fragen
+      if (currentLang === 'de' && !ingredientDictionary[searchLower]) {
+        feedbackText.textContent = '⏳ Übersetze Zutat & suche Rezepte...';
+        feedbackText.className = '';
         const translatedQuery = await translateText(query, 'de|en');
         searchEnglishLower = translatedQuery.toLowerCase().trim();
+      } else {
+        feedbackText.textContent = currentLang === 'de' ? '⏳ Suche Rezepte...' : '⏳ Searching recipes...';
+        feedbackText.className = '';
       }
 
-      drinks = allDrinks.filter(drink => {
-        for (let i = 1; i <= 15; i++) {
-          const ing = drink[`strIngredient${i}`];
-          if (ing) {
-            const ingLower = ing.toLowerCase();
-            if (ingLower.includes(searchLower) || ingLower.includes(searchEnglishLower)) {
-              return true;
+      // 1. Schneller Direkt-Check über TheCocktailDB filter.php (1 einziger Request!)
+      const fastRes = await fetch(`https://www.thecocktaildb.com/api/json/v1/1/filter.php?i=${encodeURIComponent(searchEnglishLower)}`);
+      const fastData = await fastRes.json();
+
+      if (fastData.drinks && Array.isArray(fastData.drinks)) {
+        // Falls Alkoholfilter aktiv ist, brauchen wir die vollen Drink-Details für strAlcoholic
+        if (selectedAlcohol !== 'all') {
+          const allDrinks = await getAllCocktailsFromAPI();
+          const validIds = new Set(fastData.drinks.map(d => d.idDrink));
+          drinks = allDrinks.filter(d => validIds.has(d.idDrink));
+        } else {
+          drinks = fastData.drinks;
+        }
+      } else {
+        // 2. Fallback für Teilwörter (z. B. "Rum" findet auch "White Rum" und "Dark Rum")
+        const allDrinks = await getAllCocktailsFromAPI();
+        drinks = allDrinks.filter(drink => {
+          for (let i = 1; i <= 15; i++) {
+            const ing = drink[`strIngredient${i}`];
+            if (ing) {
+              const ingLower = ing.toLowerCase();
+              if (ingLower.includes(searchLower) || ingLower.includes(searchEnglishLower)) {
+                return true;
+              }
             }
           }
-        }
-        return false;
-      });
+          return false;
+        });
+      }
     }
 
     if (drinks.length === 0) {
@@ -507,7 +611,7 @@ function updateResultsDropdown(drinksList) {
 
 
 // =========================================================
-// 8. SCHRITT 2 -> SCHRITT 3 (REZEPT MIT ÜBERSETZUNG & NUMMERIERUNG)
+// 8. SCHRITT 2 -> SCHRITT 3 (REZEPT MIT PARALLELER ÜBERSETZUNG & NUMMERIERUNG)
 // =========================================================
 btnStep2.addEventListener('click', async () => {
   const drinkId = resultsSelect.value;
@@ -537,7 +641,7 @@ async function renderRecipe(drink) {
   currentDisplayedDrink = drink;
 
   if (currentLang === 'de') {
-    recipeResult.innerHTML = '<p>Rezept wird geladen und übersetzt...</p>';
+    recipeResult.innerHTML = '<p>⏳ Rezept wird geladen und übersetzt...</p>';
   }
 
   let rawIngredients = [];
@@ -555,28 +659,27 @@ async function renderRecipe(drink) {
   let instructionText = drink.strInstructions || '';
 
   if (currentLang === 'de') {
-    glassText = await translateText(glassText, 'en|de');
+    // Mengenangaben direkt lokal umrechnen & übersetzen (kein API-Request nötig)
+    rawIngredients.forEach(item => {
+      item.amount = convertToMetric(item.amount);
+    });
 
-    if (drink.strInstructionsDE && drink.strInstructionsDE.trim() !== '') {
-      instructionText = drink.strInstructionsDE;
-    } else {
-      instructionText = await translateText(instructionText, 'en|de');
-    }
+    const hasGermanInstructions = drink.strInstructionsDE && drink.strInstructionsDE.trim() !== '';
+    const namesToTranslate = rawIngredients.map(item => item.name).join(' | ');
 
-    if (rawIngredients.length > 0) {
-      const metricAmounts = rawIngredients.map(item => convertToMetric(item.amount) || '-');
-      const amountsToTranslate = metricAmounts.join(' | ');
-      const translatedAmountsRaw = await translateText(amountsToTranslate, 'en|de');
-      const translatedAmounts = translatedAmountsRaw.split('|').map(s => s.trim());
+    // Alle nötigen deutschen Übersetzungen GLEICHZEITIG (parallel) statt nacheinander abrufen!
+    const [translatedGlass, translatedInstructions, translatedNamesRaw] = await Promise.all([
+      translateText(glassText, 'en|de'),
+      hasGermanInstructions ? Promise.resolve(drink.strInstructionsDE) : translateText(instructionText, 'en|de'),
+      rawIngredients.length > 0 ? translateText(namesToTranslate, 'en|de') : Promise.resolve('')
+    ]);
 
-      const namesToTranslate = rawIngredients.map(item => item.name).join(' | ');
-      const translatedNamesRaw = await translateText(namesToTranslate, 'en|de');
+    glassText = translatedGlass;
+    instructionText = translatedInstructions;
+
+    if (rawIngredients.length > 0 && translatedNamesRaw) {
       const translatedNames = translatedNamesRaw.split('|').map(s => s.trim());
-
       rawIngredients.forEach((item, index) => {
-        if (translatedAmounts[index] && translatedAmounts[index] !== '-') {
-          item.amount = translatedAmounts[index];
-        }
         if (translatedNames[index]) {
           item.name = translatedNames[index];
         }
