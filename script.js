@@ -1,3 +1,5 @@
+getAllCocktailsFromAPI();
+
 // =========================================================
 // 1. HTML-ELEMENTE REFERENZIEREN
 // =========================================================
@@ -445,7 +447,7 @@ async function getAllCocktailsFromAPI() {
   try {
     sessionStorage.setItem('cocktailFullDB', JSON.stringify(allDrinks));
   } catch (e) {
-    // Ignorieren, falls Speicher voll ist
+    console.log('error session cache');// Ignorieren, falls Speicher voll ist
   }
   return allDrinks;
 }
