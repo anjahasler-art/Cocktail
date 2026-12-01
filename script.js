@@ -32,10 +32,11 @@ const randomStep3Buttons = document.getElementById('randomStep3Buttons');
 const btnAnotherRandom = document.getElementById('btnAnotherRandom');
 const btnBackToStartFromRandom = document.getElementById('btnBackToStartFromRandom');
 
-// E6: Modal-Elemente referenzieren
+// E6 / E8: Modal- & Tooltip-Elemente referenzieren
 const unitModal = document.getElementById('unitModal');
 const btnOpenUnitModal = document.getElementById('btnOpenUnitModal');
 const btnCloseUnitModal = document.getElementById('btnCloseUnitModal');
+const tooltipTriggers = document.querySelectorAll('.tooltip-trigger');
 
 // Globale Variablen
 let currentLang = 'de';
@@ -45,7 +46,33 @@ let cachedFullDatabase = null;
 
 
 // =========================================================
-// E6 KOMPONENTE 3: MODAL ÖFFNEN & SCHLIESSEN
+// E8 KOMPONENTE 1: TOOLTIP PER JAVASCRIPT STEUERN (MOBILE & KLICK)
+// =========================================================
+tooltipTriggers.forEach(trigger => {
+  trigger.setAttribute('aria-expanded', 'false');
+
+  trigger.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const wrapper = trigger.closest('.tooltip-wrapper');
+    const isOpen = wrapper.classList.toggle('open');
+    trigger.setAttribute('aria-expanded', String(isOpen));
+  });
+});
+
+// Tooltip schliessen bei Klick ausserhalb
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('.tooltip-wrapper')) {
+    document.querySelectorAll('.tooltip-wrapper.open').forEach(wrapper => {
+      wrapper.classList.remove('open');
+      const btn = wrapper.querySelector('.tooltip-trigger');
+      if (btn) btn.setAttribute('aria-expanded', 'false');
+    });
+  }
+});
+
+
+// =========================================================
+// E6 / E8 KOMPONENTE 3: MODAL ÖFFNEN & SCHLIESSEN
 // =========================================================
 btnOpenUnitModal.addEventListener('click', () => {
   unitModal.classList.remove('hidden');
@@ -62,10 +89,17 @@ unitModal.addEventListener('click', (e) => {
   }
 });
 
-// Schliessen mit ESC-Taste
+// Schliessen mit ESC-Taste (Modal & Tooltips)
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && !unitModal.classList.contains('hidden')) {
-    unitModal.classList.add('hidden');
+  if (e.key === 'Escape') {
+    if (!unitModal.classList.contains('hidden')) {
+      unitModal.classList.add('hidden');
+    }
+    document.querySelectorAll('.tooltip-wrapper.open').forEach(wrapper => {
+      wrapper.classList.remove('open');
+      const btn = wrapper.querySelector('.tooltip-trigger');
+      if (btn) btn.setAttribute('aria-expanded', 'false');
+    });
   }
 });
 

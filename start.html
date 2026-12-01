@@ -238,7 +238,7 @@
       line-height: 1.55;
     }
 
-    /* === E6 KOMPONENTE 1: TOOLTIP === */
+    /* === E6 / E8 KOMPONENTE 1: TOOLTIP (HOVER + JS-KLICK) === */
     .tooltip-wrapper {
       position: relative;
       display: inline-flex;
@@ -257,7 +257,7 @@
       color: #ff8577;
       font-size: 0.82rem;
       font-weight: 900;
-      cursor: help;
+      cursor: pointer;
     }
 
     .tooltip-box {
@@ -266,7 +266,7 @@
       position: absolute;
       bottom: 135%;
       left: 50%;
-      transform: translateX(-50%);
+      transform: translateX(-50%) translateY(4px);
       width: 250px;
       background-color: #18181d;
       color: #f4f4f5;
@@ -277,17 +277,18 @@
       font-weight: 500;
       line-height: 1.4;
       z-index: 50;
-      transition: opacity 0.2s ease, visibility 0.2s ease;
+      transition: opacity 0.2s ease, transform 0.2s ease, visibility 0.2s ease;
       pointer-events: none;
     }
 
     .tooltip-wrapper:hover .tooltip-box,
-    .tooltip-wrapper:focus-within .tooltip-box {
+    .tooltip-wrapper.open .tooltip-box {
       visibility: visible;
       opacity: 1;
+      transform: translateX(-50%) translateY(0);
     }
 
-    /* === E6 KOMPONENTE 2: ACCORDION (FAQ) === */
+    /* === E6 / E8 KOMPONENTE 2: ACCORDION (FAQ) === */
     .faq-section {
       max-width: 780px;
       margin: 0 auto 56px auto;
@@ -456,7 +457,6 @@
           >
           <div class="photo-caption">
             Anja und Laura (die Gs)
-  
           </div>
         </div>
       </div>
@@ -473,9 +473,9 @@
           <span class="story-kicker" data-i18n="s1Kicker">Schritt 01</span>
           <h2>
             <span data-i18n="s1Title">Suchart &amp; Filter wählen</span>
-            <!-- E6 KOMPONENTE 1: TOOLTIP -->
+            <!-- E6 / E8 KOMPONENTE 1: TOOLTIP -->
             <span class="tooltip-wrapper">
-              <button type="button" class="tooltip-trigger" aria-label="Such-Tipp">i</button>
+              <button type="button" class="tooltip-trigger" aria-label="Such-Tipp" aria-expanded="false">i</button>
               <span class="tooltip-box" data-i18n="s1Tooltip">
                 Tipp: Du kannst auch deutsche Zutatennamen wie „Zitrone“ oder „Erdbeere“ eingeben – die App übersetzt sie automatisch!
               </span>
@@ -504,7 +504,7 @@
       </div>
     </section>
 
-    <!-- E6 KOMPONENTE 2: ACCORDION (HÄUFIGE FRAGEN) -->
+    <!-- E6 / E8 KOMPONENTE 2: ACCORDION (HÄUFIGE FRAGEN) -->
     <section class="faq-section" aria-label="Häufige Fragen">
       <h2 class="faq-heading" data-i18n="faqHeading">Häufige Fragen (FAQ)</h2>
 
@@ -555,7 +555,37 @@
     const ctx = canvas.getContext('2d');
     const showcaseSection = document.getElementById('showcaseSection');
 
-    // E6: Accordion-Logik
+    // E8: Tooltip-Steuerung per JavaScript (Klick für Mobile, Klick ausserhalb & ESC)
+    document.querySelectorAll('.tooltip-trigger').forEach(trigger => {
+      trigger.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const wrapper = trigger.closest('.tooltip-wrapper');
+        const isOpen = wrapper.classList.toggle('open');
+        trigger.setAttribute('aria-expanded', String(isOpen));
+      });
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('.tooltip-wrapper')) {
+        document.querySelectorAll('.tooltip-wrapper.open').forEach(wrapper => {
+          wrapper.classList.remove('open');
+          const btn = wrapper.querySelector('.tooltip-trigger');
+          if (btn) btn.setAttribute('aria-expanded', 'false');
+        });
+      }
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        document.querySelectorAll('.tooltip-wrapper.open').forEach(wrapper => {
+          wrapper.classList.remove('open');
+          const btn = wrapper.querySelector('.tooltip-trigger');
+          if (btn) btn.setAttribute('aria-expanded', 'false');
+        });
+      }
+    });
+
+    // E6 / E8: Accordion-Logik
     document.querySelectorAll('.accordion-header').forEach(header => {
       header.addEventListener('click', () => {
         const item = header.parentElement;
@@ -579,7 +609,6 @@
         title: 'Cocktail-Finder',
         subtitle: 'Dein interaktiver Rezept-Assistent für Mixgetränke aller Art – klassisch oder alkoholfrei, inklusive Zutaten, Glasempfehlung und Schritt-für-Schritt-Anleitung.',
         creators: '✨ Beste Webseite für Cocktails von Laura und Anja (die Gs).',
-        photoHint: '📸 Platzhalter – Euer Foto hier einfügen',
         s1Kicker: 'Schritt 01',
         s1Title: 'Suchart & Filter wählen',
         s1Tooltip: 'Tipp: Du kannst auch deutsche Zutatennamen wie „Zitrone“ oder „Erdbeere“ eingeben – die App übersetzt sie automatisch!',
@@ -604,7 +633,6 @@
         title: 'Cocktail-Finder',
         subtitle: 'Your interactive recipe assistant for all kinds of mixed drinks – classic or non-alcoholic, including ingredients, glass recommendations, and step-by-step instructions.',
         creators: '✨ Best website for cocktails by Laura and Anja (the Gs).',
-        photoHint: '📸 Placeholder – Insert your photo here',
         s1Kicker: 'Step 01',
         s1Title: 'Choose search mode & filter',
         s1Tooltip: 'Tip: You can search by drink name, any single ingredient at home, or use the random button!',

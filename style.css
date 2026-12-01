@@ -182,7 +182,7 @@ button.btn-secondary:hover {
   transform: translateY(-1px);
 }
 
-/* === E6 KOMPONENTE 1: TOOLTIP === */
+/* === E6 / E8 KOMPONENTE 1: TOOLTIP (HOVER + JS-KLICK) === */
 .tooltip-wrapper {
   position: relative;
   display: inline-flex;
@@ -199,7 +199,13 @@ button.btn-secondary:hover {
   color: #ff8577;
   font-weight: 800;
   font-size: 0.85rem;
-  cursor: help;
+  cursor: pointer;
+  transition: background-color 0.2s ease, transform 0.2s ease;
+}
+
+.tooltip-trigger:hover {
+  background-color: #222229;
+  transform: scale(1.06);
 }
 
 .tooltip-box {
@@ -217,17 +223,19 @@ button.btn-secondary:hover {
   font-size: 0.82rem;
   line-height: 1.4;
   z-index: 50;
-  transition: opacity 0.2s ease;
+  transform: translateY(4px);
+  transition: opacity 0.2s ease, transform 0.2s ease, visibility 0.2s ease;
   pointer-events: none;
 }
 
 .tooltip-wrapper:hover .tooltip-box,
-.tooltip-wrapper:focus-within .tooltip-box {
+.tooltip-wrapper.open .tooltip-box {
   visibility: visible;
   opacity: 1;
+  transform: translateY(0);
 }
 
-/* === E6 KOMPONENTE 3: MODAL === */
+/* === E6 / E8 KOMPONENTE 3: MODAL MIT EINBLEND-ANIMATION === */
 .btn-info-pill {
   background-color: #16161a;
   border: 1px solid #ff5566;
@@ -237,6 +245,7 @@ button.btn-secondary:hover {
   padding: 6px 12px;
   border-radius: 20px;
   cursor: pointer;
+  transition: background-color 0.2s ease;
 }
 
 .btn-info-pill:hover {
@@ -253,6 +262,7 @@ button.btn-secondary:hover {
   padding: 20px;
   z-index: 200;
   margin-bottom: 0;
+  animation: fadeInOverlay 0.2s ease;
 }
 
 .modal-card {
@@ -263,6 +273,23 @@ button.btn-secondary:hover {
   border-radius: 16px;
   padding: 22px 24px;
   margin-bottom: 0;
+  animation: popInModal 0.22s ease;
+}
+
+@keyframes fadeInOverlay {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes popInModal {
+  from {
+    opacity: 0;
+    transform: scale(0.94) translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
 }
 
 .modal-header {
@@ -287,6 +314,7 @@ button.btn-secondary:hover {
   border-radius: 50%;
   cursor: pointer;
   font-weight: bold;
+  transition: color 0.2s ease, border-color 0.2s ease;
 }
 
 .modal-close:hover {
