@@ -186,7 +186,7 @@ const translations = {
 };
 
 function setLanguage(lang) {
-currentLang = lang;
+  currentLang = lang;
 
   // NEU: Alte Fehlermeldung beim Sprachwechsel zurücksetzen
   feedbackText.textContent = '';
@@ -348,8 +348,8 @@ function validate(inputField) {
   if (text.length < 2 || text.length > 30) {
     inputField.className = 'invalid';
     inputField.setAttribute('aria-invalid', 'true');
-    feedbackText.textContent = currentLang === 'de' 
-      ? '❌ Eingabe muss zwischen 2 und 30 Zeichen lang sein.' 
+    feedbackText.textContent = currentLang === 'de'
+      ? '❌ Eingabe muss zwischen 2 und 30 Zeichen lang sein.'
       : '❌ Input must be between 2 and 30 characters.';
     feedbackText.className = 'text-error';
     return false;
@@ -358,8 +358,8 @@ function validate(inputField) {
   if (!regexInput.test(text)) {
     inputField.className = 'invalid';
     inputField.setAttribute('aria-invalid', 'true');
-    feedbackText.textContent = currentLang === 'de' 
-      ? '❌ Nur Buchstaben und Zahlen sind gültig.' 
+    feedbackText.textContent = currentLang === 'de'
+      ? '❌ Nur Buchstaben und Zahlen sind gültig.'
       : '❌ Only letters and numbers are valid.';
     feedbackText.className = 'text-error';
     return false;
@@ -536,32 +536,16 @@ btnStep1.addEventListener('click', async () => {
         feedbackText.className = '';
       }
 
-      const fastRes = await fetch(`https://www.thecocktaildb.com/api/json/v1/1/filter.php?i=${encodeURIComponent(searchEnglishLower)}`);
-      const fastData = await fastRes.json();
-
-      if (fastData.drinks && Array.isArray(fastData.drinks)) {
-        if (selectedAlcohol !== 'all') {
-          const allDrinks = await getAllCocktailsFromAPI();
-          const validIds = new Set(fastData.drinks.map(d => d.idDrink));
-          drinks = allDrinks.filter(d => validIds.has(d.idDrink));
-        } else {
-          drinks = fastData.drinks;
-        }
-      } else {
-        const allDrinks = await getAllCocktailsFromAPI();
-        drinks = allDrinks.filter(drink => {
-          for (let i = 1; i <= 15; i++) {
-            const ing = drink[`strIngredient${i}`];
-            if (ing) {
-              const ingLower = ing.toLowerCase();
-              if (ingLower.includes(searchLower) || ingLower.includes(searchEnglishLower)) {
-                return true;
-              }
-            }
+      const allDrinks = await getAllCocktailsFromAPI();
+      drinks = allDrinks.filter(drink => {
+        for (let i = 1; i <= 15; i++) {
+          const ingredient = drink[`strIngredient${i}`]?.toLowerCase();
+          if (ingredient && (ingredient.includes(searchLower) || ingredient.includes(searchEnglishLower))) {
+            return true;
           }
-          return false;
-        });
-      }
+        }
+        return false;
+      });
     }
 
     if (drinks.length === 0) {
@@ -580,8 +564,8 @@ btnStep1.addEventListener('click', async () => {
     }
 
     if (drinks.length === 0) {
-      feedbackText.textContent = currentLang === 'de' 
-        ? '❌ Keine Cocktails mit diesem Filter gefunden.' 
+      feedbackText.textContent = currentLang === 'de'
+        ? '❌ Keine Cocktails mit diesem Filter gefunden.'
         : '❌ No cocktails found with this filter.';
       feedbackText.className = 'text-error';
       return;
