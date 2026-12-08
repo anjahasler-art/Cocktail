@@ -722,3 +722,8 @@ btnBackToStartFromRandom.addEventListener('click', () => {
   step3.classList.add('hidden');
   step1.classList.remove('hidden');
 });
+
+document.getElementById('btnNewSearchFromRecipe').addEventListener('click', () => {
+  step3.classList.add('hidden');
+  step1.classList.remove('hidden');
+});
