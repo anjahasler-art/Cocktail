@@ -1,5 +1,3 @@
-getAllCocktailsFromAPI();
-
 // =========================================================
 // 1. HTML-ELEMENTE REFERENZIEREN
 // =========================================================
@@ -524,35 +522,17 @@ btnStep1.addEventListener('click', async () => {
         feedbackText.className = '';
       }
 
-      // 1. Schneller Direkt-Check über TheCocktailDB filter.php (1 einziger Request!)
-      const fastRes = await fetch(`https://www.thecocktaildb.com/api/json/v1/1/filter.php?i=${encodeURIComponent(searchEnglishLower)}`);
-      const fastData = await fastRes.json();
-
-      if (fastData.drinks && Array.isArray(fastData.drinks)) {
-        // Falls Alkoholfilter aktiv ist, brauchen wir die vollen Drink-Details für strAlcoholic
-        if (selectedAlcohol !== 'all') {
-          const allDrinks = await getAllCocktailsFromAPI();
-          const validIds = new Set(fastData.drinks.map(d => d.idDrink));
-          drinks = allDrinks.filter(d => validIds.has(d.idDrink));
-        } else {
-          drinks = fastData.drinks;
-        }
-      } else {
-        // 2. Fallback für Teilwörter (z. B. "Rum" findet auch "White Rum" und "Dark Rum")
-        const allDrinks = await getAllCocktailsFromAPI();
-        drinks = allDrinks.filter(drink => {
-          for (let i = 1; i <= 15; i++) {
-            const ing = drink[`strIngredient${i}`];
-            if (ing) {
-              const ingLower = ing.toLowerCase();
-              if (ingLower.includes(searchLower) || ingLower.includes(searchEnglishLower)) {
-                return true;
-              }
-            }
+      // Alle Zutatenfelder durchsuchen, damit "lemon" auch "lemon juice" findet.
+      const allDrinks = await getAllCocktailsFromAPI();
+      drinks = allDrinks.filter(drink => {
+        for (let i = 1; i <= 15; i++) {
+          const ingredient = drink[`strIngredient${i}`]?.toLowerCase();
+          if (ingredient && (ingredient.includes(searchLower) || ingredient.includes(searchEnglishLower))) {
+            return true;
           }
-          return false;
-        });
-      }
+        }
+        return false;
+      });
     }
 
     if (drinks.length === 0) {
