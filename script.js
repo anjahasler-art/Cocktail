@@ -535,7 +535,7 @@ btnStep1.addEventListener('click', async () => {
         feedbackText.textContent = currentLang === 'de' ? '⏳ Suche Rezepte...' : '⏳ Searching recipes...';
         feedbackText.className = '';
       }
-
+      
       const allDrinks = await getAllCocktailsFromAPI();
       drinks = allDrinks.filter(drink => {
         for (let i = 1; i <= 15; i++) {
