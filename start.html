@@ -6,6 +6,7 @@
   <meta name="description" content="Cocktail-Finder von Laura und Anja – Interaktiver Rezept-Assistent für klassische und alkoholfreie Cocktails.">
   <title>Cocktail-Finder – Laura &amp; Anja</title>
   <style>
+    /* FIX 1: Universalselektor (*) statt (-) korrigiert, damit box-sizing überall greift */
     * {
       box-sizing: border-box;
       margin: 0;
@@ -261,14 +262,16 @@
       cursor: pointer;
     }
 
+    /* FIX 2: Tooltip nach rechts ausrichten (left: 0) und Breite begrenzen, damit er auf schmalen Bildschirmen links nicht abgeschnitten wird */
     .tooltip-box {
       visibility: hidden;
       opacity: 0;
       position: absolute;
       bottom: 135%;
-      left: 50%;
-      transform: translateX(-50%) translateY(4px);
+      left: 0;
+      transform: translateY(4px);
       width: 250px;
+      max-width: calc(100vw - 80px);
       background-color: #18181d;
       color: #f4f4f5;
       border: 1px solid #ff5566;
@@ -286,7 +289,7 @@
     .tooltip-wrapper.open .tooltip-box {
       visibility: visible;
       opacity: 1;
-      transform: translateX(-50%) translateY(0);
+      transform: translateY(0);
     }
 
     /* === E6 / E8 KOMPONENTE 2: ACCORDION (FAQ) === */
@@ -352,8 +355,9 @@
       line-height: 1.55;
     }
 
+    /* FIX 3: Ausreichend max-height, damit FAQ-Antworten auf schmalen Handys nicht abgeschnitten werden */
     .accordion-item.open .accordion-body {
-      max-height: 180px;
+      max-height: 400px;
       padding: 0 20px 18px 20px;
     }
 
