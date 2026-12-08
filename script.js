@@ -150,7 +150,7 @@ const translations = {
   en: {
     homeLink: '← Home',
     step1Title: 'Step 1: Search',
-    searchTooltip: 'Choose "Cocktail Name" for specific drinks, "Main Ingredient" for what you have at home, or "Random" for a surprise.',
+    searchTooltip: 'Choose "Cocktail Name" for specific drinks, "Ingredient" for what you have at home, or "Random" for a surprise.',
     labelSearchType: 'Search by:',
     optName: 'Cocktail Name',
     optIngredient: 'Main Ingredient',
