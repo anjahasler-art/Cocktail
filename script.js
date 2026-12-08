@@ -139,7 +139,13 @@ const translations = {
     ingredientsTitle: 'Zutaten:',
     instructionsTitle: 'Schritt-für-Schritt Anleitung:',
     btnAnotherRandom: '🎲 Anderer Cocktail',
-    btnNewSearch: 'Neue Suche'
+    btnNewSearch: 'Neue Suche',
+    errRandomLoad: '❌ Fehler beim Laden des Zufalls-Cocktails.',
+    errNotFoundCocktail: '❌ Cocktail existiert nicht.',
+    errNotFoundIngredient: '❌ Zutat existiert nicht.',
+    errFetchData: '❌ Fehler beim Abfragen der Daten.',
+    errSelectCocktail: 'Bitte wähle einen Cocktail aus.',
+    errRecipeLoad: 'Fehler beim Laden des Rezepts.'
   },
   en: {
     homeLink: '← Home',
@@ -169,12 +175,22 @@ const translations = {
     ingredientsTitle: 'Ingredients:',
     instructionsTitle: 'Step-by-Step Instructions:',
     btnAnotherRandom: '🎲 Another Cocktail',
-    btnNewSearch: 'New Search'
+    btnNewSearch: 'New Search',
+    errRandomLoad: '❌ Error loading random cocktail.',
+    errNotFoundCocktail: '❌ Cocktail does not exist.',
+    errNotFoundIngredient: '❌ Ingredient does not exist.',
+    errFetchData: '❌ Error fetching data.',
+    errSelectCocktail: 'Please select a cocktail.',
+    errRecipeLoad: 'Error loading recipe.'
   }
 };
 
 function setLanguage(lang) {
-  currentLang = lang;
+currentLang = lang;
+
+  // NEU: Alte Fehlermeldung beim Sprachwechsel zurücksetzen
+  feedbackText.textContent = '';
+  feedbackText.className = '';
 
   btnLangDE.classList.toggle('active', lang === 'de');
   btnLangEN.classList.toggle('active', lang === 'en');
@@ -491,7 +507,6 @@ btnStep1.addEventListener('click', async () => {
 
   const isNameMode = mode === 'name';
   const currentInput = isNameMode ? inputName : inputIngredient;
-  const searchCategory = isNameMode ? 'Cocktail' : 'Zutat';
 
   if (!validate(currentInput)) return;
 
@@ -511,7 +526,6 @@ btnStep1.addEventListener('click', async () => {
       const searchLower = query.toLowerCase();
       let searchEnglishLower = ingredientDictionary[searchLower] || searchLower;
 
-      // Nur falls das deutsche Wort NICHT im lokalen Wörterbuch steht, Übersetzungs-API fragen
       if (currentLang === 'de' && !ingredientDictionary[searchLower]) {
         feedbackText.textContent = '⏳ Übersetze Zutat & suche Rezepte...';
         feedbackText.className = '';
@@ -522,21 +536,38 @@ btnStep1.addEventListener('click', async () => {
         feedbackText.className = '';
       }
 
-      // Alle Zutatenfelder durchsuchen, damit "lemon" auch "lemon juice" findet.
-      const allDrinks = await getAllCocktailsFromAPI();
-      drinks = allDrinks.filter(drink => {
-        for (let i = 1; i <= 15; i++) {
-          const ingredient = drink[`strIngredient${i}`]?.toLowerCase();
-          if (ingredient && (ingredient.includes(searchLower) || ingredient.includes(searchEnglishLower))) {
-            return true;
-          }
+      const fastRes = await fetch(`https://www.thecocktaildb.com/api/json/v1/1/filter.php?i=${encodeURIComponent(searchEnglishLower)}`);
+      const fastData = await fastRes.json();
+
+      if (fastData.drinks && Array.isArray(fastData.drinks)) {
+        if (selectedAlcohol !== 'all') {
+          const allDrinks = await getAllCocktailsFromAPI();
+          const validIds = new Set(fastData.drinks.map(d => d.idDrink));
+          drinks = allDrinks.filter(d => validIds.has(d.idDrink));
+        } else {
+          drinks = fastData.drinks;
         }
-        return false;
-      });
+      } else {
+        const allDrinks = await getAllCocktailsFromAPI();
+        drinks = allDrinks.filter(drink => {
+          for (let i = 1; i <= 15; i++) {
+            const ing = drink[`strIngredient${i}`];
+            if (ing) {
+              const ingLower = ing.toLowerCase();
+              if (ingLower.includes(searchLower) || ingLower.includes(searchEnglishLower)) {
+                return true;
+              }
+            }
+          }
+          return false;
+        });
+      }
     }
 
     if (drinks.length === 0) {
-      feedbackText.textContent = `❌ ${searchCategory} existiert nicht.`;
+      feedbackText.textContent = isNameMode
+        ? translations[currentLang].errNotFoundCocktail
+        : translations[currentLang].errNotFoundIngredient;
       feedbackText.className = 'text-error';
       currentInput.className = 'invalid';
       currentInput.setAttribute('aria-invalid', 'true');
@@ -567,11 +598,10 @@ btnStep1.addEventListener('click', async () => {
     step2.classList.remove('hidden');
 
   } catch (error) {
-    feedbackText.textContent = '❌ Fehler beim Abfragen der Daten.';
+    feedbackText.textContent = translations[currentLang].errFetchData;
     feedbackText.className = 'text-error';
   }
 });
-
 
 // =========================================================
 // 7. SCHRITT 2: ALLE COCKTAILS IM DROPDOWN ANZEIGEN
