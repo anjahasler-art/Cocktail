@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Cocktail-Finder – Suche nach Cocktailnamen, Zutaten oder Zufallsrezepten auf Deutsch und Englisch.">
+  <title>Cocktail-Finder</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <main class="main-container">
+    <form id="cocktailForm" onsubmit="return false;" class="form-card">
+
+      <!-- DAUERHAFT SICHTBARER SPRACH-SWITCH OBEN RECHTS -->
+      <div class="top-bar">
+        <a href="index.html" class="home-link" data-i18n="homeLink">← Startseite</a>
+        <div class="lang-switch" role="group" aria-label="Sprache wählen">
+          <button type="button" id="btnLangDE" class="lang-btn active">DE</button>
+          <button type="button" id="btnLangEN" class="lang-btn">EN</button>
+        </div>
+      </div>
+
+      <!-- ==================== SCHRITT 1 ==================== -->
+      <div id="step1" class="step">
+        <div class="step-header">
+          <h2 data-i18n="step1Title">Schritt 1: Suche</h2>
+          <!-- E6 KOMPONENTE 1: TOOLTIP -->
+          <span class="tooltip-wrapper">
+            <button type="button" class="tooltip-trigger" aria-label="Hilfe zur Suche">?</button>
+            <span class="tooltip-box" data-i18n="searchTooltip">
+              Wähle „Cocktailname“ für bekannte Drinks, „Zutat“ für Vorräte oder „Random“ für eine Überraschung.
+            </span>
+          </span>
+        </div>
+
+        <label for="searchType" data-i18n="labelSearchType">Suchen nach:</label>
+        <select id="searchType">
+          <option value="name" data-i18n="optName">Cocktailname</option>
+          <option value="ingredient" data-i18n="optIngredient">Zutat</option>
+          <option value="random" data-i18n="optRandom">🎲 Random Cocktail</option>
+        </select>
+
+        <!-- Eingabefeld A: Name -->
+        <div id="groupName">
+          <label for="inputName" data-i18n="labelName">Name:</label>
+          <input 
+            type="text" 
+            id="inputName" 
+            placeholder="z. B. Margarita"
+            aria-describedby="feedbackText nameHint"
+            aria-invalid="false"
+          >
+          <small id="nameHint" class="hint-text" data-i18n="hintText">Buchstaben und Zahlen sind gültig (2–30 Zeichen).</small>
+        </div>
+
+        <!-- Eingabefeld B: Zutat -->
+        <div id="groupIngredient" class="hidden">
+          <label for="inputIngredient" data-i18n="labelIngredient">Zutat:</label>
+          <input 
+            type="text" 
+            id="inputIngredient" 
+            placeholder="z. B. Rum"
+            aria-describedby="feedbackText ingredientHint"
+            aria-invalid="false"
+          >
+          <small id="ingredientHint" class="hint-text" data-i18n="hintText">Buchstaben und Zahlen sind gültig (2–30 Zeichen).</small>
+        </div>
+
+        <!-- Filter für Alkohol / Alkoholfrei -->
+        <div id="groupAlcohol">
+          <label for="alcoholFilter" data-i18n="labelAlcohol">Alkoholgehalt:</label>
+          <select id="alcoholFilter">
+            <option value="all" data-i18n="optAll">Alle anzeigen</option>
+            <option value="Alcoholic" data-i18n="optAlcoholic">Mit Alkohol</option>
+            <option value="Non_Alcoholic" data-i18n="optNonAlcoholic">Alkoholfrei</option>
+          </select>
+        </div>
+
+        <p id="feedbackText" role="alert" aria-live="polite"></p>
+
+        <button type="button" id="btnStep1" data-i18n="btnNext">Weiter</button>
+      </div>
+
+      <!-- ==================== SCHRITT 2 ==================== -->
+      <div id="step2" class="step hidden">
+        <h2 data-i18n="step2Title">Schritt 2: Cocktail auswählen</h2>
+
+        <label for="resultsSelect" id="resultsCountLabel">Ergebnisliste:</label>
+        <select id="resultsSelect">
+          <option value="">-- Bitte wählen --</option>
+        </select>
+
+        <div class="button-group">
+          <button type="button" id="btnBackTo1" class="btn-secondary" data-i18n="btnBack">Zurück</button>
+          <button type="button" id="btnStep2" data-i18n="btnShowRecipe">Rezept anzeigen</button>
+        </div>
+      </div>
+
+      <!-- ==================== SCHRITT 3 ==================== -->
+      <div id="step3" class="step hidden">
+        <div class="step-header">
+          <h2 data-i18n="step3Title">Schritt 3: Rezept</h2>
+          <!-- E6 KOMPONENTE 3: MODAL-TRIGGER -->
+          <button type="button" id="btnOpenUnitModal" class="btn-info-pill" data-i18n="btnUnitInfo">📏 Einheiten-Info</button>
+        </div>
+        
+        <div id="recipeResult"></div>
+
+        <div id="normalStep3Buttons" class="button-group">
+          <button type="button" id="btnBackTo2" class="btn-secondary" data-i18n="btnBack">Zurück</button>
+          <button type="button" id="btnNewSearchFromRecipe" data-i18n="btnNewSearch">Neue Suche</button>
+        </div>
+
+        <div id="randomStep3Buttons" class="button-group hidden">
+          <button type="button" id="btnBackToStartFromRandom" class="btn-secondary" data-i18n="btnNewSearch">Neue Suche</button>
+          <button type="button" id="btnAnotherRandom" data-i18n="btnAnotherRandom">🎲 Anderer Cocktail</button>
+        </div>
+      </div>
+
+    </form>
+  </main>
+
+  <!-- E6 KOMPONENTE 3: MODAL-FENSTER (EINHEITEN-TABELLE) -->
+  <div id="unitModal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="modalTitle" data-i18n="modalTitle">📏 Barkeeper-Umrechnung</h3>
+        <button type="button" id="btnCloseUnitModal" class="modal-close" aria-label="Schliessen">✕</button>
+      </div>
+      <p class="modal-desc" data-i18n="modalDesc">
+        Internationale Cocktail-Rezepte verwenden oft US-Einheiten. Auf Deutsch rechnet unsere App diese automatisch für dich um:
+      </p>
+      <ul class="modal-list">
+        <li><strong>1 oz (Ounce)</strong> = ca. 30 ml</li>
+        <li><strong>1 cl (Centiliter)</strong> = 10 ml</li>
+        <li><strong>1 tsp (Teaspoon)</strong> = 5 ml (1 TL)</li>
+        <li><strong>1 tbsp (Tablespoon)</strong> = 15 ml (1 EL)</li>
+        <li><strong>1 Shot</strong> = ca. 45 ml</li>
+        <li><strong>1 Dash</strong> = 1 Spritzer (ca. 1 ml)</li>
+      </ul>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
