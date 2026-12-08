@@ -153,7 +153,7 @@ const translations = {
     searchTooltip: 'Choose "Cocktail Name" for specific drinks, "Ingredient" for what you have at home, or "Random" for a surprise.',
     labelSearchType: 'Search by:',
     optName: 'Cocktail Name',
-    optIngredient: 'Main Ingredient',
+    optIngredient: 'Ingredient',
     optRandom: '🎲 Random Cocktail',
     labelName: 'Name:',
     labelIngredient: 'Ingredient:',
